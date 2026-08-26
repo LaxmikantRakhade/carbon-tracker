@@ -1,0 +1,2770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Greenline | Login & Logistics Platform</title>
+  
+  <!-- Leaflet Maps CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("greenline-theme");
+        var prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+        var theme = saved === "light" || (!saved && prefersLight) ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    :root,
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0C100D;
+      --surface: #131E17;
+      --surface-2: #0E1611;
+      --surface-3: #18281E;
+      --surface-card: linear-gradient(145deg, rgba(20, 34, 25, 0.95), rgba(12, 22, 16, 0.85));
+      --surface-input: #080E0A;
+      --sidebar-bg: linear-gradient(180deg, #0F1A13 0%, #060B08 100%);
+      --mint: #4EAF84;
+      --mint-2: #83D7B0;
+      --mint-glow: rgba(78, 175, 132, 0.28);
+      --amber: #E5A020;
+      --red: #E24A4A;
+      --text: #F0F4F2;
+      --text-primary: #FFFFFF;
+      --muted: #8B9D92;
+      --muted-light: #B4C4BA;
+      --cyan: #29B6F6;
+      --border: 1px solid rgba(78, 175, 132, 0.22);
+      --border-subtle: rgba(78, 175, 132, 0.12);
+      --border-strong: rgba(78, 175, 132, 0.45);
+      --shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      --radius: 12px;
+      --ease: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      --map-bg: #080E0B;
+      --modal-overlay: rgba(0, 0, 0, 0.82);
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #F4F8F5;
+      --surface: #FFFFFF;
+      --surface-2: #EDF4EE;
+      --surface-3: #E3EFE7;
+      --surface-card: linear-gradient(145deg, #FFFFFF, #F5F9F6);
+      --surface-input: #FFFFFF;
+      --sidebar-bg: linear-gradient(180deg, #FFFFFF 0%, #EBF4EE 100%);
+      --mint: #1B8A5A;
+      --mint-2: #147249;
+      --mint-glow: rgba(27, 138, 90, 0.18);
+      --amber: #B87A14;
+      --red: #C53030;
+      --text: #172B21;
+      --text-primary: #0D1C14;
+      --muted: #5C7365;
+      --muted-light: #41554A;
+      --cyan: #0288D1;
+      --border: 1px solid rgba(27, 138, 90, 0.2);
+      --border-subtle: rgba(27, 138, 90, 0.12);
+      --border-strong: rgba(27, 138, 90, 0.4);
+      --shadow: 0 16px 48px rgba(18, 38, 27, 0.08);
+      --radius: 12px;
+      --ease: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      --map-bg: #E2ECE5;
+      --modal-overlay: rgba(14, 28, 20, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    h1, h2, h3, h4, .brand-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .screen { display: none; min-height: 100vh; }
+    .screen.active { display: block; }
+
+    /* AUTH SCREEN */
+    .auth-page {
+      display: none;
+      min-height: 100vh;
+      place-items: center;
+      padding: 2.5rem 1rem;
+      background:
+        radial-gradient(circle at 50% 15%, var(--mint-glow), transparent 28rem),
+        linear-gradient(180deg, var(--bg) 0%, var(--surface-2) 100%);
+    }
+
+    .auth-page.active {
+      display: grid;
+    }
+
+    .auth-card {
+      width: min(440px, 94vw);
+      background: var(--surface-card);
+      border: var(--border);
+      border-radius: 18px;
+      padding: 2.2rem 2rem;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(20px);
+    }
+
+    .auth-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 1.4rem;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(78, 175, 132, 0.25), rgba(78, 175, 132, 0.08));
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.7rem;
+    }
+
+    .brand-icon svg {
+      width: 28px;
+      height: 28px;
+      fill: var(--mint-2);
+    }
+
+    .auth-brand h1 {
+      font-size: 1.65rem;
+      color: var(--text-primary);
+    }
+
+    .auth-brand p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    /* Tab Switcher */
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 0.3rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      margin-bottom: 1.3rem;
+    }
+
+    .auth-tab-btn {
+      padding: 0.55rem;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: center;
+      transition: var(--ease);
+    }
+
+    .auth-tab-btn.active {
+      background: var(--surface-3);
+      color: var(--mint-2);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Social Buttons */
+    .social-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .social-btn {
+      padding: 0.65rem 0.8rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      transition: var(--ease);
+    }
+
+    .social-btn:hover {
+      border-color: var(--mint);
+      background: var(--surface-3);
+    }
+
+    .social-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .divider-or {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      margin: 1.1rem 0;
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .divider-or::before, .divider-or::after {
+      content: "";
+      flex: 1;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .divider-or span { padding: 0 0.7rem; }
+
+    /* Form Fields */
+    .field-group {
+      margin-bottom: 0.95rem;
+    }
+
+    .field-group label {
+      display: block;
+      margin-bottom: 0.35rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted-light);
+    }
+
+    .field-group input, .field-group select {
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      background: var(--surface-input);
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+      transition: var(--ease);
+    }
+
+    .field-group input:focus, .field-group select:focus {
+      border-color: var(--mint);
+      box-shadow: 0 0 0 2px var(--mint-glow);
+    }
+
+    /* Password Box with Show/Hide button */
+    .password-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrapper input {
+      padding-right: 2.8rem;
+    }
+
+    .toggle-pass-btn {
+      position: absolute;
+      right: 0.5rem;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 0.4rem;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--ease);
+    }
+
+    .toggle-pass-btn:hover {
+      color: var(--text);
+    }
+
+    .field-hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+      display: block;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 0.78rem 1.2rem;
+      border: none;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--mint), var(--mint-2));
+      color: #0A130E;
+      font-weight: 700;
+      font-size: 0.94rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 6px 20px var(--mint-glow);
+      transition: var(--ease);
+      margin-top: 0.6rem;
+    }
+
+    .btn-submit:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .primary-btn {
+      padding: 0.6rem 1rem;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--mint), var(--mint-2));
+      color: #0A130E;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: var(--ease);
+    }
+
+    .primary-btn:hover { filter: brightness(1.08); }
+
+    .secondary-btn {
+      padding: 0.6rem 1rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface-3);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: var(--ease);
+    }
+
+    .secondary-btn:hover { border-color: var(--mint); color: var(--mint-2); }
+    .btn-sm { padding: 0.38rem 0.75rem; font-size: 0.78rem; border-radius: 6px; }
+
+    /* Quick Demo Login Bar */
+    .demo-bar {
+      margin-top: 1.4rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--border-subtle);
+      text-align: center;
+    }
+
+    .demo-bar-title {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+      display: block;
+    }
+
+    .demo-chips {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .demo-chip {
+      padding: 0.32rem 0.75rem;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 600;
+      transition: var(--ease);
+    }
+
+    .demo-chip:hover {
+      border-color: var(--mint);
+      color: var(--mint-2);
+    }
+
+    /* Admin Dashboard */
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border-subtle);
+      padding: 1.4rem 1rem;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .brand-header h2 { font-size: 1.3rem; color: var(--text-primary); }
+
+    .nav-list { display: flex; flex-direction: column; gap: 0.35rem; flex-grow: 1; }
+
+    .nav-item {
+      padding: 0.65rem 0.85rem;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      transition: var(--ease);
+    }
+
+    .nav-item:hover { color: var(--text); background: rgba(78, 175, 132, 0.08); }
+    .nav-item.active { background: var(--surface-3); border: 1px solid var(--border-subtle); color: var(--mint-2); }
+
+    .sidebar-footer {
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .logout-btn {
+      padding: 0.5rem 0.8rem;
+      border: 1px solid rgba(224, 72, 72, 0.3);
+      border-radius: 6px;
+      background: rgba(224, 72, 72, 0.1);
+      color: #ff8585;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: var(--ease);
+    }
+
+    .logout-btn:hover { background: rgba(224, 72, 72, 0.25); color: #fff; }
+
+    .main-content {
+      padding: 1.6rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+      overflow-y: auto;
+    }
+
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .top-header h1 { font-size: 1.75rem; color: var(--text-primary); }
+    .top-header p { font-size: 0.86rem; color: var(--muted); margin-top: 0.2rem; }
+
+    .user-tag {
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+    }
+
+    .kpi-card {
+      padding: 1.1rem 1.2rem;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-card);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .kpi-title { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    .kpi-val { font-size: 1.7rem; font-weight: 800; font-family: 'Outfit', sans-serif; color: var(--text-primary); }
+    .kpi-desc { font-size: 0.74rem; color: var(--muted-light); }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--mint-2);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    /* Card Box */
+    .card {
+      padding: 1.3rem;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-card);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .card-header h3 { font-size: 1.05rem; color: var(--text-primary); }
+    .card-sub { font-size: 0.8rem; color: var(--muted); margin-top: -0.4rem; }
+
+    /* Tables */
+    .table-container {
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.84rem;
+    }
+
+    th {
+      padding: 0.7rem 0.9rem;
+      background: var(--surface-2);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted-light);
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    td {
+      padding: 0.7rem 0.9rem;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(78, 175, 132, 0.04); }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .status-badge.pending { background: rgba(229, 160, 32, 0.15); color: #ffbe4d; }
+    .status-badge.assigned { background: rgba(41, 182, 246, 0.15); color: #64b5f6; }
+    .status-badge.in_transit { background: rgba(138, 92, 245, 0.18); color: #b388ff; }
+    .status-badge.delivered { background: rgba(78, 175, 132, 0.18); color: #83d7b0; }
+
+    /* Google Maps Application Styling */
+    .map-shell {
+      position: relative;
+      height: 480px;
+      width: 100%;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background: #e5e3df;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+    }
+
+    .leaflet-container {
+      width: 100%;
+      height: 100%;
+      background: #e5e3df !important;
+      font-family: Roboto, 'Google Sans', 'Inter', -apple-system, sans-serif !important;
+    }
+
+    /* Google Maps Control Bar (Map vs Satellite) */
+    .gmap-control-bar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 1000;
+      display: flex;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .gmap-layer-btn {
+      padding: 7px 14px;
+      background: #ffffff;
+      color: #3c4043;
+      border: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .gmap-layer-btn:hover {
+      background: #f1f3f4;
+      color: #1a73e8;
+    }
+
+    .gmap-layer-btn.active {
+      background: #e8f0fe;
+      color: #1a73e8;
+      font-weight: 600;
+    }
+
+    .gmap-layer-btn:not(:last-child) {
+      border-right: 1px solid #dadce0;
+    }
+
+    .gmap-recenter-btn {
+      position: absolute;
+      bottom: 24px;
+      right: 14px;
+      z-index: 1000;
+      width: 40px;
+      height: 40px;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #5f6368;
+      transition: all 0.15s ease;
+    }
+
+    .gmap-recenter-btn:hover {
+      background: #f8f9fa;
+      color: #1a73e8;
+      transform: scale(1.05);
+    }
+
+    .gmap-recenter-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Google Style Leaflet Zoom Control */
+    .leaflet-control-zoom {
+      border: none !important;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22) !important;
+      border-radius: 8px !important;
+      overflow: hidden !important;
+      margin-top: 14px !important;
+      margin-right: 14px !important;
+    }
+
+    .leaflet-control-zoom a {
+      background-color: #ffffff !important;
+      color: #5f6368 !important;
+      width: 36px !important;
+      height: 36px !important;
+      line-height: 36px !important;
+      font-size: 18px !important;
+      border-bottom: 1px solid #dadce0 !important;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .leaflet-control-zoom a:hover {
+      background-color: #f1f3f4 !important;
+      color: #1a73e8 !important;
+    }
+
+    /* Google Maps Popups / Info Windows */
+    .leaflet-popup-content-wrapper {
+      background: #ffffff !important;
+      color: #202124 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2) !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+    }
+
+    .leaflet-popup-content {
+      margin: 12px 16px !important;
+      font-size: 13px !important;
+      line-height: 1.4 !important;
+      color: #3c4043 !important;
+    }
+
+    .leaflet-popup-tip {
+      background: #ffffff !important;
+    }
+
+    .gmap-popup-card h4 {
+      margin: 0 0 4px 0;
+      color: #202124;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gmap-popup-card p {
+      margin: 2px 0;
+      color: #5f6368;
+      font-size: 12px;
+    }
+
+    .gmap-popup-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .gmap-popup-badge.hub { background: #e6f4ea; color: #137333; }
+    .gmap-popup-badge.pickup { background: #e8f0fe; color: #1a73e8; }
+    .gmap-popup-badge.dropoff { background: #fce8e6; color: #d93025; }
+    .gmap-popup-badge.vehicle { background: #fef7e0; color: #b06000; }
+
+    /* Custom Google Markers */
+    .gmap-custom-marker {
+      background: none !important;
+      border: none !important;
+    }
+
+    .gmap-pin-container {
+      position: relative;
+      width: 32px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.35));
+      transition: transform 0.2s ease;
+      cursor: pointer;
+    }
+
+    .gmap-pin-container:hover {
+      transform: translateY(-4px) scale(1.1);
+    }
+
+    .gmap-vehicle-marker {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      background: #1B8A5A;
+      border: 2.5px solid #ffffff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .gmap-vehicle-marker:hover {
+      transform: scale(1.15);
+    }
+
+    .gmap-vehicle-beacon {
+      position: absolute;
+      top: -5px;
+      left: -5px;
+      right: -5px;
+      bottom: -5px;
+      border-radius: 50%;
+      background: rgba(27, 138, 90, 0.45);
+      animation: gmapPulse 1.8s infinite ease-out;
+      z-index: -1;
+    }
+
+    @keyframes gmapPulse {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    /* Google Style Floating HUD for Driver Navigation */
+    .map-floating-box {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      z-index: 1000;
+      padding: 0.9rem 1.2rem;
+      border-radius: 12px;
+      background: #ffffff;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      color: #202124;
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 190px;
+    }
+
+    /* Portal Screen */
+    .portal-screen {
+      padding: 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .portal-shell { display: flex; flex-direction: column; gap: 1.6rem; }
+
+    /* Modals */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 5000;
+      display: none;
+      place-items: center;
+      padding: 1.5rem 1rem;
+      background: var(--modal-overlay);
+      backdrop-filter: blur(10px);
+    }
+
+    .modal.active { display: grid; }
+
+    .modal-card {
+      width: min(540px, 94vw);
+      padding: 1.8rem;
+      border: var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .modal-actions { display: flex; justify-content: flex-end; gap: 0.7rem; margin-top: 0.5rem; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 0.75rem 1.1rem;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 500;
+      pointer-events: auto;
+      animation: toastIn 0.25s forwards;
+    }
+
+    .toast.success { border-color: var(--mint); color: var(--mint-2); }
+    .toast.error { border-color: var(--red); color: #ff8585; }
+
+    @keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes toastOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(12px); } }
+
+    /* Live Weather & Eco Telemetry Styles */
+    .weather-card {
+      background: linear-gradient(135deg, rgba(20, 38, 28, 0.95), rgba(12, 24, 18, 0.85));
+      border: 1px solid rgba(78, 175, 132, 0.35);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    [data-theme="light"] .weather-card {
+      background: linear-gradient(135deg, #ffffff, #f0f7f2);
+      border: 1px solid rgba(27, 138, 90, 0.25);
+      box-shadow: 0 12px 32px rgba(18, 38, 27, 0.08);
+    }
+
+    .weather-card::before {
+      content: "";
+      position: absolute;
+      top: -40px;
+      right: -40px;
+      width: 140px;
+      height: 140px;
+      background: radial-gradient(circle, rgba(78, 175, 132, 0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .weather-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .weather-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .weather-title-group h3 {
+      font-size: 1.1rem;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(78, 175, 132, 0.15);
+      color: var(--mint-2);
+      border: 1px solid rgba(78, 175, 132, 0.35);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 8px var(--mint);
+      animation: pulseAnim 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulseAnim {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .openmeteo-tag {
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .city-pills-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .city-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--text);
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--ease);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .city-pill:hover {
+      border-color: var(--mint);
+      color: var(--mint-2);
+      transform: translateY(-1px);
+    }
+
+    .city-pill.active {
+      background: var(--mint);
+      color: #06120a;
+      border-color: var(--mint);
+      box-shadow: 0 0 14px var(--mint-glow);
+    }
+
+    .weather-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .weather-metric-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      transition: var(--ease);
+    }
+
+    .weather-metric-box:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .metric-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-family: 'Outfit', sans-serif;
+      color: var(--text-primary);
+    }
+
+    .metric-sub {
+      font-size: 0.7rem;
+      color: var(--muted-light);
+    }
+
+    .weather-impact-card {
+      background: rgba(14, 26, 19, 0.7);
+      border: 1px solid rgba(78, 175, 132, 0.2);
+      border-radius: 10px;
+      padding: 0.9rem 1.1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+
+    [data-theme="light"] .weather-impact-card {
+      background: rgba(235, 245, 238, 0.7);
+    }
+
+    .impact-status {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .impact-icon-badge {
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .impact-info h4 {
+      font-size: 0.92rem;
+      color: var(--text-primary);
+      margin-bottom: 0.15rem;
+    }
+
+    .impact-info p {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .impact-stats-row {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .impact-stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .impact-stat-title {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .impact-stat-val {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--mint-2);
+    }
+
+    .custom-coord-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 0.2rem;
+    }
+
+    .coord-input {
+      width: 100px;
+      padding: 0.3rem 0.6rem;
+      font-size: 0.76rem;
+      background: var(--surface-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      color: var(--text);
+    }
+
+    @media (max-width: 900px) {
+      .admin-layout { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+      .portal-screen { padding: 1.2rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- AUTH SCREEN -->
+  <main id="authScreen" class="auth-page active">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>
+        </div>
+        <h1>Greenline</h1>
+        <p>Smart Logistics & Carbon Tracker</p>
+      </div>
+
+      <!-- Tabs: Sign In vs Sign Up -->
+      <div class="auth-tabs">
+        <button class="auth-tab-btn active" type="button" id="tabSignIn">Sign In</button>
+        <button class="auth-tab-btn" type="button" id="tabRegister">Sign Up</button>
+      </div>
+
+      <!-- Social Logins (Google & GitHub) -->
+      <div class="social-btn-row">
+        <button class="social-btn" type="button" id="btnGoogleOAuth">
+          <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+          <span>Google</span>
+        </button>
+        <button class="social-btn" type="button" id="btnGithubOAuth">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+          <span>GitHub</span>
+        </button>
+      </div>
+
+      <div class="divider-or"><span>or with email</span></div>
+
+      <!-- Sign In Form -->
+      <form id="signInForm">
+        <div class="field-group">
+          <label for="loginEmail">Email Address</label>
+          <input id="loginEmail" type="email" placeholder="name@domain.com" value="admin@greenline.app" required />
+        </div>
+        <div class="field-group">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrapper">
+            <input id="loginPassword" type="password" placeholder="••••••••" value="greenline" required />
+            <button type="button" class="toggle-pass-btn" data-target="loginPassword">👁</button>
+          </div>
+        </div>
+        <button class="btn-submit" type="submit" id="loginBtn">Log In</button>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form id="signUpForm" style="display: none;">
+        <div class="field-group">
+          <label for="regName">Full Name</label>
+          <input id="regName" placeholder="e.g. Rahul Sharma" required />
+        </div>
+        <div class="field-group">
+          <label for="regEmail">Email Address</label>
+          <input id="regEmail" type="email" placeholder="name@gmail.com" required />
+        </div>
+        <div class="field-group">
+          <label for="regPassword">Password</label>
+          <div class="password-wrapper">
+            <input id="regPassword" type="password" placeholder="e.g. Pass@123" minlength="6" required />
+            <button type="button" class="toggle-pass-btn" data-target="regPassword">👁</button>
+          </div>
+          <span class="field-hint">Must contain letters, at least 1 number & 1 special character (e.g. Pass@123)</span>
+        </div>
+        <div class="field-group">
+          <label for="regRole">Role</label>
+          <select id="regRole">
+            <option value="customer" selected>Customer</option>
+            <option value="driver">Dispatch Driver</option>
+            <option value="admin">Fleet Admin</option>
+          </select>
+        </div>
+        <button class="btn-submit" type="submit" id="regBtn">Create Account</button>
+      </form>
+
+      <!-- Quick Demo Login -->
+      <div class="demo-bar">
+        <span class="demo-bar-title">⚡ Quick 1-Click Demo Accounts:</span>
+        <div class="demo-chips">
+          <button class="demo-chip" type="button" id="demoAdminBtn">Admin</button>
+          <button class="demo-chip" type="button" id="demoCustBtn">Customer</button>
+          <button class="demo-chip" type="button" id="demoDriverBtn">Driver</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ADMIN DASHBOARD -->
+  <section id="adminDashboard" class="screen">
+    <div class="admin-layout">
+      <aside class="sidebar">
+        <div class="brand-header">
+          <h2>🌿 Greenline</h2>
+        </div>
+        <nav class="nav-list">
+          <button class="nav-item active" type="button" data-view="orders">📦 Orders & Dispatch</button>
+          <button class="nav-item" type="button" data-view="customers">👥 Customers</button>
+          <button class="nav-item" type="button" data-view="drivers">🚚 Dispatch Drivers</button>
+          <button class="nav-item" type="button" data-view="vehicles">⚡ Fleet Vehicles</button>
+          <button class="nav-item" type="button" data-view="map">🗺️ Spatial Map</button>
+          <button class="nav-item" type="button" id="resetDbBtn" style="color: var(--amber);">🔄 Reset Demo DB</button>
+        </nav>
+        <div class="sidebar-footer">
+          <button class="logout-btn js-logout" type="button">Log Out</button>
+        </div>
+      </aside>
+
+      <div class="main-content">
+        <header class="top-header">
+          <div>
+            <h1>Admin Logistics Cockpit</h1>
+            <p>Manage customer orders, assign drivers & vehicles, and monitor carbon savings.</p>
+          </div>
+          <span class="user-tag" id="adminUserTag">Admin</span>
+        </header>
+
+        <!-- KPI Grid -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-title">Active Orders</span>
+            <span class="kpi-val" id="kpiOrders">0</span>
+            <span class="kpi-desc"><span id="kpiPending">0</span> pending assignment</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-title">Fleet Vehicles</span>
+            <span class="kpi-val" id="kpiVehicles">0</span>
+            <span class="kpi-desc">EV & CNG available</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-title">CO2 Avoided</span>
+            <span class="kpi-val" id="kpiSaved" style="color: var(--mint-2);">0.0 kg</span>
+            <span class="kpi-desc">vs diesel baseline</span>
+          </div>
+        </div>
+
+        <!-- Live Weather & Eco Telemetry (Open-Meteo Keyless API) -->
+        <div class="weather-card" id="adminWeatherCard">
+          <div class="weather-header">
+            <div class="weather-title-group">
+              <span class="live-badge"><span class="pulse-dot"></span> Live Telemetry</span>
+              <h3>🌦️ Live Fleet & Route Weather</h3>
+            </div>
+            <div class="openmeteo-tag">
+              <span class="badge" style="background: rgba(78, 175, 132, 0.12); color: var(--mint-2); border-color: rgba(78, 175, 132, 0.3);">
+                ⚡ Open-Meteo API (No Key Required)
+              </span>
+              <button class="secondary-btn btn-sm" id="btnRefreshWeather" type="button" style="padding: 3px 8px; font-size: 0.75rem;" title="Refresh live weather feed">🔄 Refresh</button>
+            </div>
+          </div>
+
+          <!-- Quick Location Switcher -->
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem;">
+            <div class="city-pills-row">
+              <button type="button" class="city-pill active" data-lat="21.1458" data-lon="79.0882" data-name="Nagpur">📍 Nagpur (Zero Mile Depot)</button>
+              <button type="button" class="city-pill" data-lat="12.9716" data-lon="77.5946" data-name="Bangalore">🏢 Bangalore Tech Hub</button>
+              <button type="button" class="city-pill" data-lat="19.0760" data-lon="72.8777" data-name="Mumbai">🚢 Mumbai Coastal</button>
+              <button type="button" class="city-pill" data-lat="28.6139" data-lon="77.2090" data-name="Delhi">🏛️ Delhi NCR</button>
+              <button type="button" class="city-pill" id="btnGpsWeather">🛰️ My GPS</button>
+            </div>
+            <div class="custom-coord-row">
+              <span style="font-size: 0.74rem; color: var(--muted);">Custom:</span>
+              <input class="coord-input" id="weatherCustomLat" type="number" step="0.0001" placeholder="Lat (21.1458)" value="21.1458" />
+              <input class="coord-input" id="weatherCustomLon" type="number" step="0.0001" placeholder="Lon (79.0882)" value="79.0882" />
+              <button class="primary-btn btn-sm" id="btnFetchCustomWeather" type="button" style="padding: 3px 9px; font-size: 0.75rem;">Load</button>
+            </div>
+          </div>
+
+          <!-- Live 4 Weather Metric Cards -->
+          <div class="weather-metrics-grid">
+            <div class="weather-metric-box">
+              <span class="metric-label">🌡️ Temperature</span>
+              <span class="metric-value" id="wxTemp">-- °C</span>
+              <span class="metric-sub">2m Surface Air Temp</span>
+            </div>
+            <div class="weather-metric-box">
+              <span class="metric-label">💧 Humidity</span>
+              <span class="metric-value" id="wxHumidity">-- %</span>
+              <span class="metric-sub">Relative Humidity (2m)</span>
+            </div>
+            <div class="weather-metric-box">
+              <span class="metric-label">🌧️ Precipitation</span>
+              <span class="metric-value" id="wxPrecip">-- mm</span>
+              <span class="metric-sub">Current Surface Rain</span>
+            </div>
+            <div class="weather-metric-box">
+              <span class="metric-label">💨 Wind Speed</span>
+              <span class="metric-value" id="wxWind">-- km/h</span>
+              <span class="metric-sub">10m Velocity & Drag</span>
+            </div>
+          </div>
+
+          <!-- Weather Eco & Traffic Friction Impact -->
+          <div class="weather-impact-card">
+            <div class="impact-status">
+              <div class="impact-icon-badge" id="wxConditionIcon">☀️</div>
+              <div class="impact-info">
+                <h4 id="wxConditionTitle">Clear & Optimal Flow</h4>
+                <p id="wxRecommendation">Optimal weather conditions: Maximum EV powertrain efficiency and lowest carbon intensity.</p>
+              </div>
+            </div>
+            <div class="impact-stats-row">
+              <div class="impact-stat-item">
+                <span class="impact-stat-title">Friction Score</span>
+                <span class="impact-stat-val" id="wxScoreVal">0.00 / 1.00</span>
+              </div>
+              <div class="impact-stat-item">
+                <span class="impact-stat-title">ETA Delay</span>
+                <span class="impact-stat-val" id="wxEtaDelayVal">+0.0%</span>
+              </div>
+              <div class="impact-stat-item">
+                <span class="impact-stat-title">EV Efficiency</span>
+                <span class="impact-stat-val" id="wxEvEfficiencyVal" style="color: var(--mint-2);">100.0%</span>
+              </div>
+              <div class="impact-stat-item">
+                <span class="impact-stat-title">Carbon Drag</span>
+                <span class="impact-stat-val" id="wxCarbonModVal">1.000x</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Orders Section -->
+        <div class="card" id="adminOrdersCard">
+          <div class="card-header">
+            <h3>📦 Customer Orders</h3>
+            <button class="primary-btn btn-sm" type="button" id="openCreateOrderBtn">+ New Order</button>
+          </div>
+          <p class="card-sub">Click <strong>Assign Driver & Vehicle</strong> to dispatch pending customer shipments.</p>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Pickup Source</th>
+                  <th>Delivery Destination</th>
+                  <th>Cargo</th>
+                  <th>Driver</th>
+                  <th>Vehicle</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminOrdersTbody">
+                <tr><td colspan="8" style="text-align: center; color: var(--muted);">Loading orders...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Customers Section -->
+        <div class="card" id="adminCustomersCard">
+          <div class="card-header">
+            <h3>👥 Registered Customers</h3>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th></tr>
+              </thead>
+              <tbody id="adminCustomersTbody">
+                <tr><td colspan="4" style="text-align: center; color: var(--muted);">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Drivers Section -->
+        <div class="card" id="adminDriversCard">
+          <div class="card-header">
+            <h3>🚚 Registered Dispatch Drivers</h3>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr><th>Driver Name</th><th>Email</th><th>Phone</th><th>Status</th></tr>
+              </thead>
+              <tbody id="adminDriversTbody">
+                <tr><td colspan="4" style="text-align: center; color: var(--muted);">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Vehicles Section -->
+        <div class="card" id="adminVehiclesCard">
+          <div class="card-header">
+            <h3>⚡ Fleet Vehicles</h3>
+            <button class="secondary-btn btn-sm" type="button" id="openAddVehicleBtn">+ Add Vehicle</button>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr><th>Registration</th><th>Make & Model</th><th>Fuel</th><th>Capacity</th></tr>
+              </thead>
+              <tbody id="adminVehiclesTbody">
+                <tr><td colspan="4" style="text-align: center; color: var(--muted);">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Map Section -->
+        <div class="card" id="adminMapCard">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3>🗺️ Bangalore Spatial Logistics Map</h3>
+              <p class="card-sub" style="margin: 0;">Live tracking of Greenline eco hubs, fleet vehicles, and active order routes.</p>
+            </div>
+            <div style="display: flex; gap: 0.6rem; font-size: 0.82rem; align-items: center;">
+              <span class="badge" style="background: #e6f4ea; color: #137333; border: 1px solid #ceead6;">🟢 3 Eco Hubs</span>
+              <span class="badge" style="background: #e8f0fe; color: #1a73e8; border: 1px solid #d2e3fc;">⚡ Live Fleet GPS</span>
+            </div>
+          </div>
+          <div class="map-shell" style="height: 500px;">
+            <div id="adminMap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CUSTOMER DASHBOARD -->
+  <section id="customerDashboard" class="screen portal-screen">
+    <div class="portal-shell">
+      <header class="top-header">
+        <div>
+          <h1>Customer Delivery Portal</h1>
+          <p>Book green shipments and track delivery status in real-time.</p>
+        </div>
+        <div style="display: flex; gap: 0.8rem; align-items: center;">
+          <button class="primary-btn btn-sm" type="button" id="custBookBtn">+ Book Delivery</button>
+          <button class="logout-btn js-logout" type="button">Log Out</button>
+        </div>
+      </header>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Your Shipments</h3>
+          <span class="badge">Live Tracking</span>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th>Order ID</th><th>Pickup</th><th>Dropoff</th><th>Cargo</th><th>Status</th></tr>
+            </thead>
+            <tbody id="custOrdersTbody">
+              <tr><td colspan="5" style="text-align: center; color: var(--muted);">Loading your orders...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DRIVER DASHBOARD -->
+  <section id="driverDashboard" class="screen portal-screen">
+    <div class="portal-shell">
+      <header class="top-header">
+        <div>
+          <h1>Driver Navigation Console</h1>
+          <p>Live street navigation and dispatch tasks for your assigned orders.</p>
+        </div>
+        <div style="display: flex; gap: 0.8rem; align-items: center;">
+          <span class="user-tag" id="driverUserTag">Driver</span>
+          <button class="logout-btn js-logout" type="button">Log Out</button>
+        </div>
+      </header>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="badge">Assigned Order GPS Navigation</span>
+            <h2 id="driverOrderHeading" style="margin-top: 0.3rem; font-size: 1.3rem;">Loading navigation...</h2>
+          </div>
+          <div id="driverActionBox"></div>
+        </div>
+        <p id="driverAddresses" class="card-sub" style="margin-bottom: 0.4rem;"></p>
+
+        <div class="map-shell">
+          <div id="driverMap"></div>
+          <div class="map-floating-box">
+            <div><strong>Distance:</strong> <span id="driverDistVal">--</span></div>
+            <div><strong>ETA:</strong> <span id="driverEtaVal">--</span></div>
+            <div><strong>Weather:</strong> <span id="driverWeatherVal" style="color: var(--mint-2);">☀️ Live Loading...</span></div>
+            <div><strong>CO2 Saved:</strong> <span id="driverEcoVal" style="color: var(--mint-2);">34.5%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Your Delivery Queue</h3>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th>Order ID</th><th>Pickup</th><th>Dropoff</th><th>Cargo</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="driverQueueTbody">
+              <tr><td colspan="6" style="text-align: center; color: var(--muted);">Loading tasks...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODALS -->
+
+  <!-- Social Auth Modal -->
+  <div id="socialAuthModal" class="modal">
+    <div class="modal-card">
+      <div style="display: flex; align-items: center; gap: 0.6rem;">
+        <div id="socialModalIcon" style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;"></div>
+        <h3 id="socialModalTitle">Sign in with Social Provider</h3>
+      </div>
+      <p class="card-sub" id="socialModalSub">Enter your details to authenticate via OAuth API.</p>
+      <form id="socialAuthForm">
+        <input type="hidden" id="socialProviderHidden" value="google" />
+        <div class="field-group">
+          <label for="socialFullName">Full Name</label>
+          <input id="socialFullName" placeholder="Enter your full name" required />
+        </div>
+        <div class="field-group">
+          <label for="socialEmail">Real Email Address</label>
+          <input id="socialEmail" type="email" placeholder="e.g. yourname@gmail.com" required />
+        </div>
+        <div class="field-group">
+          <label for="socialRole">Role</label>
+          <select id="socialRole">
+            <option value="customer" selected>Customer</option>
+            <option value="driver">Dispatch Driver</option>
+            <option value="admin">Fleet Admin</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="secondary-btn js-close-modal">Cancel</button>
+          <button type="submit" class="primary-btn" id="socialSubmitBtn">Authorize & Log In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Assign Modal -->
+  <div id="assignModal" class="modal">
+    <div class="modal-card">
+      <h3>⚡ Assign Driver & Vehicle</h3>
+      <p class="card-sub" id="assignModalSub">Assigning order...</p>
+      <form id="assignForm">
+        <input type="hidden" id="assignOrderId" />
+        <div class="field-group">
+          <label for="assignDriver">Select Driver</label>
+          <select id="assignDriver" required></select>
+        </div>
+        <div class="field-group">
+          <label for="assignVehicle">Select Vehicle</label>
+          <select id="assignVehicle" required></select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="secondary-btn js-close-modal">Cancel</button>
+          <button type="submit" class="primary-btn">Confirm Assignment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Order Modal -->
+  <div id="createOrderModal" class="modal">
+    <div class="modal-card">
+      <h3>📦 Book Delivery</h3>
+      <form id="createOrderForm">
+        <div class="field-group">
+          <label for="ordPickup">Pickup Address (Source)</label>
+          <input id="ordPickup" value="MG Road Logistics Hub, Bangalore" required />
+        </div>
+        <div class="field-group">
+          <label for="ordDropoff">Dropoff Address (Destination)</label>
+          <input id="ordDropoff" value="Electronic City Tech Zone, Bangalore" required />
+        </div>
+        <div class="field-group">
+          <label for="ordCargo">Cargo Mass (kg)</label>
+          <input id="ordCargo" type="number" min="1" max="10000" value="850" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="secondary-btn js-close-modal">Cancel</button>
+          <button type="submit" class="primary-btn">Submit Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Vehicle Modal -->
+  <div id="addVehicleModal" class="modal">
+    <div class="modal-card">
+      <h3>⚡ Register Fleet Vehicle</h3>
+      <form id="addVehicleForm">
+        <div class="field-group">
+          <label for="vehReg">Registration Number</label>
+          <input id="vehReg" placeholder="KA-05-EV-4419" required />
+        </div>
+        <div class="field-group">
+          <label for="vehMake">Make & Model</label>
+          <input id="vehMake" value="Tata Ace EV Cargo" required />
+        </div>
+        <div class="field-group">
+          <label for="vehFuel">Fuel Type</label>
+          <select id="vehFuel">
+            <option value="electric" selected>Electric (EV)</option>
+            <option value="cng">CNG</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="diesel">Diesel</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="vehCap">Payload Capacity (kg)</label>
+          <input id="vehCap" type="number" value="1200" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="secondary-btn js-close-modal">Cancel</button>
+          <button type="submit" class="primary-btn">Save Vehicle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Customer Track Order Modal -->
+  <div id="customerTrackModal" class="modal">
+    <div class="modal-card" style="max-width: 820px; width: 95%;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <h3 id="trackModalHeading">📍 Live Shipment GPS Route Tracking</h3>
+        <button type="button" class="secondary-btn btn-sm js-close-modal" style="padding: 4px 10px;">✕ Close</button>
+      </div>
+      <p class="card-sub" id="trackModalSub" style="margin-bottom: 12px;">Real-time GPS route and carbon savings on crystal-clear Google Maps.</p>
+      <div class="map-shell" style="height: 420px; margin-bottom: 12px;">
+        <div id="customerMap"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(27, 138, 90, 0.08); padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(27, 138, 90, 0.2);">
+        <div><strong>Status:</strong> <span id="trackModalStatus" class="status-badge assigned">IN TRANSIT</span></div>
+        <div><strong>Eco Route:</strong> <span style="color: var(--mint-2); font-weight: 700;">~34.5% Less CO2 Emission</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet Script -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- SCRIPT -->
+  <script>
+    const TOKEN_KEY = "greenline_token";
+    const API_BASE = (window.location.port === "8000" || window.location.pathname.startsWith("/app"))
+      ? "/api/v1"
+      : "http://localhost:8000/api/v1";
+
+    const state = {
+      role: "admin",
+      token: localStorage.getItem(TOKEN_KEY) || null,
+      currentUser: null,
+      adminMap: null,
+      adminMarkers: [],
+      adminPolylines: [],
+      driverMap: null,
+      driverPolyline: null,
+      driverMarkers: [],
+      customerMap: null,
+      customerMarkers: [],
+      customerPolyline: null,
+      orders: [],
+      customers: [],
+      drivers: [],
+      vehicles: [],
+      currentWeather: null,
+      weatherLocation: { lat: 21.1458, lon: 79.0882, name: "Nagpur" }
+    };
+
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => [...document.querySelectorAll(s)];
+
+    function showToast(message, type = "info") {
+      const container = $("#toastContainer");
+      if (!container) return;
+      const toast = document.createElement("div");
+      toast.className = `toast ${type}`;
+      toast.textContent = (type === "success" ? "✓ " : type === "error" ? "✕ " : "ℹ ") + message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.animation = "toastOut 0.25s forwards";
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    const GreenlineAPI = {
+      async request(endpoint, options = {}) {
+        const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+        if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+        const res = await fetch(`${API_BASE}${endpoint}`, { credentials: "include", ...options, headers });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ detail: res.statusText }));
+          throw new Error(err.detail || `Request failed (${res.status})`);
+        }
+        return await res.json();
+      },
+
+      async login(email, password) {
+        const data = await this.request("/auth/login-json", { method: "POST", body: JSON.stringify({ email, password }) });
+        state.token = data.access_token;
+        state.currentUser = data.user;
+        localStorage.setItem(TOKEN_KEY, data.access_token);
+        return data;
+      },
+
+      async register(payload) {
+        const data = await this.request("/auth/register", { method: "POST", body: JSON.stringify(payload) });
+        state.token = data.access_token;
+        state.currentUser = data.user;
+        localStorage.setItem(TOKEN_KEY, data.access_token);
+        return data;
+      },
+
+      async socialLogin(provider, email, fullName, role) {
+        const data = await this.request("/auth/social-login", {
+          method: "POST",
+          body: JSON.stringify({ provider, email, full_name: fullName, role })
+        });
+        state.token = data.access_token;
+        state.currentUser = data.user;
+        localStorage.setItem(TOKEN_KEY, data.access_token);
+        return data;
+      },
+
+      async getSummary() { return await this.request("/dashboard/summary"); },
+      async getOrders() { return await this.request("/orders"); },
+      async createOrder(payload) { return await this.request("/orders", { method: "POST", body: JSON.stringify(payload) }); },
+      async updateOrder(id, payload) { return await this.request(`/orders/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); },
+      async getUsers(role) { return await this.request(`/users${role ? `?role=${role}` : ""}`); },
+      async getVehicles() { return await this.request("/vehicles"); },
+      async createVehicle(payload) { return await this.request("/vehicles", { method: "POST", body: JSON.stringify(payload) }); },
+      async optimizeRoute(params) { return await this.request("/routes/optimize", { method: "POST", body: JSON.stringify(params) }); },
+      async resetDemoDB() { return await this.request("/dashboard/reset-demo", { method: "POST" }); },
+      async getWeather(lat = 21.1458, lon = 79.0882, force = false) {
+        return await this.request(`/weather/current?latitude=${lat}&longitude=${lon}${force ? '&force_refresh=true' : ''}`);
+      },
+      async getWeatherImpact(lat = 21.1458, lon = 79.0882, distanceKm = 15) {
+        return await this.request(`/weather/impact?latitude=${lat}&longitude=${lon}&distance_km=${distanceKm}`);
+      }
+    };
+
+    function showOnly(id) {
+      $$(".screen, .auth-page").forEach((s) => s.classList.remove("active"));
+      const target = document.getElementById(id);
+      if (target) target.classList.add("active");
+    }
+
+    function switchAuthTab(mode) {
+      $("#tabSignIn")?.classList.toggle("active", mode === "signin");
+      $("#tabRegister")?.classList.toggle("active", mode === "register");
+      if ($("#signInForm")) $("#signInForm").style.display = mode === "signin" ? "block" : "none";
+      if ($("#signUpForm")) $("#signUpForm").style.display = mode === "register" ? "block" : "none";
+    }
+
+    function isValidRealEmail(email) {
+      const re = /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z]{2,24}$/;
+      if (!re.test(email)) return false;
+      const domain = email.split('@')[1].toLowerCase();
+      const blocked = ["tempmail.com", "10minutemail.com", "mailinator.com", "fake.com", "dummy.com", "asdf.com", "test.com", "temp.com", "trashmail.com"];
+      if (blocked.includes(domain)) return false;
+      return true;
+    }
+
+    function isStrongPassword(password) {
+      if (password.length < 6) return false;
+      const hasLetter = /[a-zA-Z]/.test(password);
+      const hasDigit = /\d/.test(password);
+      const hasSpecial = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(password);
+      return hasLetter && hasDigit && hasSpecial;
+    }
+
+    function openSocialModal(provider) {
+      const pInput = $("#socialProviderHidden");
+      const title = $("#socialModalTitle");
+      const sub = $("#socialModalSub");
+      const icon = $("#socialModalIcon");
+      if (pInput) pInput.value = provider;
+      if (title) title.textContent = provider === "google" ? "Sign In with Google" : "Sign In with GitHub";
+      if (sub) sub.textContent = `Enter your ${provider === "google" ? "Google / Gmail" : "GitHub"} details to authenticate via OAuth API.`;
+      if (icon) {
+        if (provider === "google") {
+          icon.innerHTML = `<svg viewBox="0 0 24 24" style="width:24px;height:24px;"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>`;
+        } else {
+          icon.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" style="width:24px;height:24px;"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>`;
+        }
+      }
+      $("#socialAuthModal")?.classList.add("active");
+    }
+
+    function fillAndLogin(email, password) {
+      if ($("#loginEmail")) $("#loginEmail").value = email;
+      if ($("#loginPassword")) $("#loginPassword").value = password;
+      $("#signInForm")?.dispatchEvent(new Event("submit"));
+    }
+
+    function enterDashboard() {
+      const screenId = state.role === "admin" ? "adminDashboard" : state.role === "driver" ? "driverDashboard" : "customerDashboard";
+      showOnly(screenId);
+
+      if ($("#adminUserTag") && state.currentUser) $("#adminUserTag").textContent = `${state.currentUser.full_name} (${state.currentUser.role})`;
+      if ($("#driverUserTag") && state.currentUser) $("#driverUserTag").textContent = `${state.currentUser.full_name}`;
+
+      loadData();
+      initMaps();
+    }
+
+    function logout() {
+      state.token = null;
+      state.currentUser = null;
+      localStorage.removeItem(TOKEN_KEY);
+      showOnly("authScreen");
+      showToast("Logged out successfully", "info");
+    }
+
+    function updateWeatherUI(data) {
+      if (!data || !data.current || !data.impact) return;
+      state.currentWeather = data;
+
+      if ($("#wxTemp")) $("#wxTemp").textContent = `${data.current.temperature_2m} °C`;
+      if ($("#wxHumidity")) $("#wxHumidity").textContent = `${data.current.relative_humidity_2m} %`;
+      if ($("#wxPrecip")) $("#wxPrecip").textContent = `${data.current.precipitation} mm`;
+      if ($("#wxWind")) $("#wxWind").textContent = `${data.current.wind_speed_10m} km/h`;
+
+      if ($("#wxConditionIcon")) $("#wxConditionIcon").textContent = data.impact.condition_icon || "☀️";
+      if ($("#wxConditionTitle")) $("#wxConditionTitle").textContent = data.impact.condition_category || "Clear Flow";
+      if ($("#wxRecommendation")) $("#wxRecommendation").textContent = data.impact.recommendation || "";
+
+      if ($("#wxScoreVal")) $("#wxScoreVal").textContent = `${data.impact.weather_score.toFixed(2)} / 1.00`;
+      if ($("#wxEtaDelayVal")) $("#wxEtaDelayVal").textContent = `+${data.impact.eta_delay_percent}%`;
+      if ($("#wxEvEfficiencyVal")) $("#wxEvEfficiencyVal").textContent = `${data.impact.ev_range_efficiency_percent}%`;
+      if ($("#wxCarbonModVal")) $("#wxCarbonModVal").textContent = `${data.impact.carbon_emission_modifier}x`;
+
+      if ($("#driverWeatherVal")) {
+        $("#driverWeatherVal").textContent = `${data.impact.condition_icon} ${data.current.temperature_2m}°C • ${data.impact.condition_category}`;
+      }
+    }
+
+    async function fetchLiveWeather(lat, lon, force = false) {
+      try {
+        const data = await GreenlineAPI.getWeather(lat, lon, force);
+        updateWeatherUI(data);
+        if (force) {
+          showToast(`Live weather updated from Open-Meteo for ${state.weatherLocation.name || 'coordinates'}!`, "success");
+        }
+      } catch (err) {
+        console.error("Open-Meteo weather fetch error:", err);
+      }
+    }
+
+    async function loadData() {
+      try {
+        const summary = await GreenlineAPI.getSummary();
+        if ($("#kpiOrders")) $("#kpiOrders").textContent = summary.total_orders || 0;
+        if ($("#kpiPending")) $("#kpiPending").textContent = summary.pending_orders || 0;
+        if ($("#kpiVehicles")) $("#kpiVehicles").textContent = summary.total_vehicles || 0;
+        if ($("#kpiSaved")) $("#kpiSaved").textContent = `${(summary.total_saved_emission_kg || 0).toFixed(1)} kg`;
+      } catch (e) {}
+
+      // Fetch live Open-Meteo weather telemetry
+      fetchLiveWeather(state.weatherLocation.lat, state.weatherLocation.lon);
+
+      if (state.role === "admin") {
+        loadAdminData();
+      } else if (state.role === "customer") {
+        loadCustomerOrders();
+      } else if (state.role === "driver") {
+        loadDriverOrders();
+      }
+    }
+
+    // Google Maps Tile Layer Generator
+    function createGMapTileLayers() {
+      const street = L.tileLayer("https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+        subdomains: ["0", "1", "2", "3"],
+        maxZoom: 20,
+        attribution: '&copy; Google Maps'
+      });
+      const satellite = L.tileLayer("https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+        subdomains: ["0", "1", "2", "3"],
+        maxZoom: 20,
+        attribution: '&copy; Google Maps Satellite'
+      });
+      return { street, satellite };
+    }
+
+    // Google Maps Custom SVG Markers
+    function createGMapPin(type, label = "") {
+      if (type === "hub") {
+        return L.divIcon({
+          className: "gmap-custom-marker",
+          html: `
+            <div class="gmap-pin-container" title="Greenline Eco Hub">
+              <svg viewBox="0 0 24 36" width="32" height="44">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 9 12 24 12 24s12-15 12-24c0-6.63-5.37-12-12-12z" fill="#0F9D58" stroke="#0B8043" stroke-width="1.2"/>
+                <circle cx="12" cy="12" r="6" fill="#ffffff"/>
+                <path d="M9 14h6v-3H9v3zm-1-4l4-3 4 3v4.5H8V10z" fill="#0F9D58"/>
+              </svg>
+            </div>`,
+          iconSize: [32, 44],
+          iconAnchor: [16, 44],
+          popupAnchor: [0, -44]
+        });
+      }
+      if (type === "pickup") {
+        return L.divIcon({
+          className: "gmap-custom-marker",
+          html: `
+            <div class="gmap-pin-container" title="Pickup Location">
+              <svg viewBox="0 0 24 36" width="30" height="42">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 9 12 24 12 24s12-15 12-24c0-6.63-5.37-12-12-12z" fill="#1A73E8" stroke="#1557B0" stroke-width="1.2"/>
+                <circle cx="12" cy="12" r="5.5" fill="#ffffff"/>
+                <circle cx="12" cy="12" r="3.2" fill="#1A73E8"/>
+              </svg>
+            </div>`,
+          iconSize: [30, 42],
+          iconAnchor: [15, 42],
+          popupAnchor: [0, -42]
+        });
+      }
+      if (type === "dropoff") {
+        return L.divIcon({
+          className: "gmap-custom-marker",
+          html: `
+            <div class="gmap-pin-container" title="Dropoff Destination">
+              <svg viewBox="0 0 24 36" width="30" height="42">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 9 12 24 12 24s12-15 12-24c0-6.63-5.37-12-12-12z" fill="#EA4335" stroke="#C5221F" stroke-width="1.2"/>
+                <circle cx="12" cy="12" r="5.5" fill="#ffffff"/>
+                <path d="M10 9l4 3-4 3V9z" fill="#EA4335"/>
+              </svg>
+            </div>`,
+          iconSize: [30, 42],
+          iconAnchor: [15, 42],
+          popupAnchor: [0, -42]
+        });
+      }
+      if (type === "vehicle") {
+        return L.divIcon({
+          className: "gmap-custom-marker",
+          html: `
+            <div class="gmap-vehicle-marker" title="${label || 'Fleet EV Vehicle'}">
+              <div class="gmap-vehicle-beacon"></div>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="#ffffff">
+                <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/>
+              </svg>
+            </div>`,
+          iconSize: [36, 36],
+          iconAnchor: [18, 18],
+          popupAnchor: [0, -18]
+        });
+      }
+    }
+
+    // Attach Google Maps Controls (Layer Switcher & Recenter Button)
+    function attachGMapControls(mapInstance, containerEl, defaultCenter = [12.9568, 77.6326], defaultZoom = 13) {
+      if (!mapInstance || !containerEl || containerEl.querySelector(".gmap-control-bar")) return;
+
+      const layers = createGMapTileLayers();
+      layers.street.addTo(mapInstance);
+
+      // Create Layer Switcher (Street vs Satellite)
+      const ctrlBar = document.createElement("div");
+      ctrlBar.className = "gmap-control-bar";
+      ctrlBar.innerHTML = `
+        <button type="button" class="gmap-layer-btn active" data-type="street">🗺️ Map</button>
+        <button type="button" class="gmap-layer-btn" data-type="sat">🛰️ Satellite</button>
+      `;
+
+      ctrlBar.querySelectorAll(".gmap-layer-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const t = btn.dataset.type;
+          ctrlBar.querySelectorAll(".gmap-layer-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          if (t === "street") {
+            mapInstance.removeLayer(layers.satellite);
+            layers.street.addTo(mapInstance);
+          } else {
+            mapInstance.removeLayer(layers.street);
+            layers.satellite.addTo(mapInstance);
+          }
+        });
+      });
+
+      // Create Recenter Button
+      const recenterBtn = document.createElement("button");
+      recenterBtn.className = "gmap-recenter-btn";
+      recenterBtn.type = "button";
+      recenterBtn.title = "Re-center Map View";
+      recenterBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0013 3.06V1h-2v2.06A8.994 8.994 0 003.06 11H1v2h2.06A8.994 8.994 0 0011 20.94V23h2v-2.06A8.994 8.994 0 0020.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+        </svg>
+      `;
+      recenterBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        mapInstance.flyTo(defaultCenter, defaultZoom, { duration: 0.8 });
+      });
+
+      containerEl.appendChild(ctrlBar);
+      containerEl.appendChild(recenterBtn);
+    }
+
+    async function loadAdminData() {
+      try {
+        const [orders, customers, drivers, vehicles] = await Promise.all([
+          GreenlineAPI.getOrders(),
+          GreenlineAPI.getUsers("customer"),
+          GreenlineAPI.getUsers("driver"),
+          GreenlineAPI.getVehicles()
+        ]);
+        state.orders = orders;
+        state.customers = customers;
+        state.drivers = drivers;
+        state.vehicles = vehicles;
+
+        const ordTbody = $("#adminOrdersTbody");
+        if (ordTbody) {
+          ordTbody.innerHTML = orders.length ? orders.map((o) => `
+            <tr>
+              <td><strong>#${o.id.slice(0, 8)}</strong></td>
+              <td>${o.pickup_address}</td>
+              <td>${o.dropoff_address}</td>
+              <td>${o.cargo_weight_kg} kg</td>
+              <td>${o.driver_id ? `<span class="badge">Assigned</span>` : `<span style="color:var(--muted);">None</span>`}</td>
+              <td>${o.vehicle_id ? `<span class="badge" style="color:var(--mint-2);">Allocated</span>` : `<span style="color:var(--muted);">None</span>`}</td>
+              <td><span class="status-badge ${o.status}">${o.status}</span></td>
+              <td>
+                <button class="primary-btn btn-sm" onclick="openAssignModal('${o.id}', '${o.pickup_address}', '${o.dropoff_address}')">
+                  ${o.status === "pending" ? "⚡ Assign Driver" : "Reassign"}
+                </button>
+              </td>
+            </tr>
+          `).join("") : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">No orders.</td></tr>`;
+        }
+
+        const custTbody = $("#adminCustomersTbody");
+        if (custTbody) {
+          custTbody.innerHTML = customers.map((c) => `
+            <tr><td><strong>${c.full_name}</strong></td><td>${c.email}</td><td>${c.phone_number || "--"}</td><td><span class="status-badge delivered">Active</span></td></tr>
+          `).join("");
+        }
+
+        const drvTbody = $("#adminDriversTbody");
+        if (drvTbody) {
+          drvTbody.innerHTML = drivers.map((d) => `
+            <tr><td><strong>${d.full_name}</strong></td><td>${d.email}</td><td>${d.phone_number || "--"}</td><td><span class="status-badge assigned">Available</span></td></tr>
+          `).join("");
+        }
+
+        const vehTbody = $("#adminVehiclesTbody");
+        if (vehTbody) {
+          vehTbody.innerHTML = vehicles.map((v) => `
+            <tr><td><strong>${v.registration_number}</strong></td><td>${v.make} ${v.model}</td><td>${v.fuel_type.toUpperCase()}</td><td>${v.capacity_kg} kg</td></tr>
+          `).join("");
+        }
+
+        renderAdminDashboardMap();
+      } catch (err) {
+        console.error("Admin load error:", err);
+      }
+    }
+
+    function renderAdminDashboardMap() {
+      if (!state.adminMap) return;
+
+      // Clear existing markers & lines
+      if (state.adminMarkers) {
+        state.adminMarkers.forEach((m) => state.adminMap.removeLayer(m));
+      }
+      state.adminMarkers = [];
+      if (state.adminPolylines) {
+        state.adminPolylines.forEach((p) => state.adminMap.removeLayer(p));
+      }
+      state.adminPolylines = [];
+
+      // Eco Hubs in Bangalore
+      const hubs = [
+        { name: "Koramangala Smart Hub", lat: 12.9352, lng: 77.6245, desc: "EV Fast Charging & Dispatch Depot • 24/7 Operations", evs: 6 },
+        { name: "Indiranagar Central Hub", lat: 12.9784, lng: 77.6408, desc: "Solar-Powered Urban Sortation Facility", evs: 4 },
+        { name: "Whitefield Tech Park Hub", lat: 12.9698, lng: 77.7500, desc: "East Bangalore Heavy Cargo & Freight Center", evs: 5 }
+      ];
+
+      hubs.forEach((h) => {
+        const m = L.marker([h.lat, h.lng], { icon: createGMapPin("hub") })
+          .addTo(state.adminMap)
+          .bindPopup(`
+            <div class="gmap-popup-card">
+              <h4>🏢 ${h.name}</h4>
+              <p>${h.desc}</p>
+              <div class="gmap-popup-badge hub">🟢 Active Eco Hub • ${h.evs} EVs Ready</div>
+            </div>
+          `);
+        state.adminMarkers.push(m);
+      });
+
+      // Active Orders on Map
+      if (state.orders && state.orders.length) {
+        state.orders.slice(0, 6).forEach((ord, idx) => {
+          if (ord.pickup_location && ord.dropoff_location) {
+            const pM = L.marker([ord.pickup_location.latitude, ord.pickup_location.longitude], { icon: createGMapPin("pickup") })
+              .addTo(state.adminMap)
+              .bindPopup(`
+                <div class="gmap-popup-card">
+                  <h4>📦 Order #${ord.id.slice(0, 8)} Pickup</h4>
+                  <p><strong>Address:</strong> ${ord.pickup_address}</p>
+                  <p><strong>Cargo Mass:</strong> ${ord.cargo_weight_kg} kg</p>
+                  <div class="gmap-popup-badge pickup">🔵 Pickup Location</div>
+                </div>
+              `);
+            const dM = L.marker([ord.dropoff_location.latitude, ord.dropoff_location.longitude], { icon: createGMapPin("dropoff") })
+              .addTo(state.adminMap)
+              .bindPopup(`
+                <div class="gmap-popup-card">
+                  <h4>🏁 Order #${ord.id.slice(0, 8)} Destination</h4>
+                  <p><strong>Address:</strong> ${ord.dropoff_address}</p>
+                  <p><strong>Status:</strong> ${ord.status.toUpperCase()}</p>
+                  <div class="gmap-popup-badge dropoff">🔴 Dropoff Destination</div>
+                </div>
+              `);
+            state.adminMarkers.push(pM, dM);
+
+            const routeLine = L.polyline([
+              [ord.pickup_location.latitude, ord.pickup_location.longitude],
+              [ord.dropoff_location.latitude, ord.dropoff_location.longitude]
+            ], {
+              color: idx % 2 === 0 ? "#1A73E8" : "#0F9D58",
+              weight: 4,
+              opacity: 0.8,
+              dashArray: "6, 8"
+            }).addTo(state.adminMap);
+            state.adminPolylines.push(routeLine);
+          }
+        });
+      }
+
+      // Live Fleet EV Vehicles GPS Markers
+      const liveEVs = [
+        { reg: "KA-04-EV-8831", make: "Mahindra Treo Zor Cargo", lat: 12.9510, lng: 77.6380, battery: "88%", driver: "Rajesh Kumar (Driver 042)" },
+        { reg: "KA-05-EV-4419", make: "Tata Ace EV Cargo", lat: 12.9640, lng: 77.6850, battery: "94%", driver: "Suresh Patil" }
+      ];
+
+      liveEVs.forEach((v) => {
+        const m = L.marker([v.lat, v.lng], { icon: createGMapPin("vehicle", v.reg) })
+          .addTo(state.adminMap)
+          .bindPopup(`
+            <div class="gmap-popup-card">
+              <h4>⚡ ${v.make} (${v.reg})</h4>
+              <p><strong>Driver:</strong> ${v.driver}</p>
+              <p><strong>Battery Level:</strong> ${v.battery} (Optimal Range)</p>
+              <div class="gmap-popup-badge vehicle">🚗 Active Fleet EV GPS</div>
+            </div>
+          `);
+        state.adminMarkers.push(m);
+      });
+    }
+
+    function openAssignModal(orderId, pickup, dropoff) {
+      $("#assignOrderId").value = orderId;
+      $("#assignModalSub").textContent = `Order #${orderId.slice(0, 8)}: ${pickup} ➔ ${dropoff}`;
+
+      const dSelect = $("#assignDriver");
+      dSelect.innerHTML = `<option value="">-- Select a registered driver --</option>` +
+        state.drivers.map((d) => `<option value="${d.id}">${d.full_name} (${d.email})</option>`).join("");
+
+      const vSelect = $("#assignVehicle");
+      vSelect.innerHTML = `<option value="">-- Select an available vehicle --</option>` +
+        state.vehicles.map((v) => `<option value="${v.id}">${v.registration_number} - ${v.make} ${v.model} (${v.fuel_type.toUpperCase()})</option>`).join("");
+
+      $("#assignModal")?.classList.add("active");
+    }
+
+    async function loadCustomerOrders() {
+      try {
+        const orders = await GreenlineAPI.getOrders();
+        state.orders = orders;
+        const tbody = $("#custOrdersTbody");
+        if (tbody) {
+          tbody.innerHTML = orders.length ? orders.map((o) => `
+            <tr>
+              <td><strong>#${o.id.slice(0, 8)}</strong></td>
+              <td>${o.pickup_address}</td>
+              <td>${o.dropoff_address}</td>
+              <td>${o.cargo_weight_kg} kg</td>
+              <td><span class="status-badge ${o.status}">${o.status}</span></td>
+              <td>
+                <button class="secondary-btn btn-sm" onclick="trackCustomerOrder('${o.id}')" style="padding: 4px 10px; font-size: 0.8rem;">
+                  📍 Live Route
+                </button>
+              </td>
+            </tr>
+          `).join("") : `<tr><td colspan="6" style="text-align:center; color:var(--muted);">No orders found. Click '+ Book Delivery' to create one.</td></tr>`;
+        }
+      } catch (e) {}
+    }
+
+    async function trackCustomerOrder(orderId) {
+      const order = state.orders?.find((o) => o.id === orderId);
+      if (!order) return;
+
+      $("#trackModalHeading").textContent = `📍 Tracking Order #${order.id.slice(0, 8)}`;
+      $("#trackModalSub").textContent = `${order.pickup_address} ➔ ${order.dropoff_address}`;
+      $("#trackModalStatus").textContent = order.status.toUpperCase();
+      $("#customerTrackModal").classList.add("active");
+
+      const mapEl = document.getElementById("customerMap");
+      const mapShell = mapEl?.closest(".map-shell");
+      if (!state.customerMap && mapEl) {
+        state.customerMap = L.map(mapEl, { scrollWheelZoom: true, zoomControl: true }).setView([12.9568, 77.6326], 13);
+        attachGMapControls(state.customerMap, mapShell, [12.9568, 77.6326], 13);
+      }
+
+      setTimeout(async () => {
+        if (state.customerMap) {
+          state.customerMap.invalidateSize();
+          if (state.customerMarkers) state.customerMarkers.forEach((m) => state.customerMap.removeLayer(m));
+          state.customerMarkers = [];
+          if (state.customerPolyline) {
+            if (Array.isArray(state.customerPolyline)) state.customerPolyline.forEach((p) => state.customerMap.removeLayer(p));
+            else state.customerMap.removeLayer(state.customerPolyline);
+          }
+
+          const startLoc = order.pickup_location || { latitude: 12.9756, longitude: 77.6066 };
+          const endLoc = order.dropoff_location || { latitude: 12.9698, longitude: 77.7500 };
+
+          const m1 = L.marker([startLoc.latitude, startLoc.longitude], { icon: createGMapPin("pickup") })
+            .addTo(state.customerMap)
+            .bindPopup(`<b>Pickup:</b> ${order.pickup_address}`);
+          const m2 = L.marker([endLoc.latitude, endLoc.longitude], { icon: createGMapPin("dropoff") })
+            .addTo(state.customerMap)
+            .bindPopup(`<b>Dropoff:</b> ${order.dropoff_address}`);
+          state.customerMarkers.push(m1, m2);
+
+          try {
+            const route = await GreenlineAPI.optimizeRoute({ start_location: startLoc, end_location: endLoc, route_preference: "high" });
+            const latlngs = route.coordinates.map((c) => [c.latitude, c.longitude]);
+            const casing = L.polyline(latlngs, { color: "#0B8043", weight: 8, opacity: 0.85, lineCap: "round", lineJoin: "round" }).addTo(state.customerMap);
+            const navLine = L.polyline(latlngs, { color: "#0F9D58", weight: 5, opacity: 1.0, lineCap: "round", lineJoin: "round" }).addTo(state.customerMap);
+            state.customerPolyline = [casing, navLine];
+            state.customerMap.fitBounds(navLine.getBounds(), { padding: [40, 40] });
+          } catch (e) {}
+        }
+      }, 200);
+    }
+
+    async function loadDriverOrders() {
+      try {
+        const orders = await GreenlineAPI.getOrders();
+        state.orders = orders;
+        const active = orders.find((o) => o.status === "in_transit" || o.status === "assigned") || orders[0];
+
+        const tbody = $("#driverQueueTbody");
+        if (tbody) {
+          tbody.innerHTML = orders.length ? orders.map((o) => `
+            <tr>
+              <td><strong>#${o.id.slice(0, 8)}</strong></td>
+              <td>${o.pickup_address}</td>
+              <td>${o.dropoff_address}</td>
+              <td>${o.cargo_weight_kg} kg</td>
+              <td><span class="status-badge ${o.status}">${o.status}</span></td>
+              <td>
+                ${o.status === "assigned"
+                  ? `<button class="primary-btn btn-sm" onclick="startTransit('${o.id}')">Start Transit</button>`
+                  : o.status === "in_transit"
+                  ? `<button class="primary-btn btn-sm" style="background:linear-gradient(135deg, #29B6F6, #0288D1); color:white;" onclick="completeDelivery('${o.id}')">Complete</button>`
+                  : `<span class="badge">Delivered</span>`
+                }
+              </td>
+            </tr>
+          `).join("") : `<tr><td colspan="6" style="text-align:center; color:var(--muted);">No delivery tasks assigned yet.</td></tr>`;
+        }
+
+        renderDriverNav(active);
+      } catch (e) {}
+    }
+
+    async function startTransit(id) {
+      try {
+        await GreenlineAPI.updateOrder(id, { status: "in_transit" });
+        showToast("Transit started! Follow live street navigation.", "success");
+        loadDriverOrders();
+      } catch (err) { showToast(err.message, "error"); }
+    }
+
+    async function completeDelivery(id) {
+      try {
+        await GreenlineAPI.updateOrder(id, { status: "delivered" });
+        showToast("Delivery completed! Carbon abated.", "success");
+        loadDriverOrders();
+        loadData();
+      } catch (err) { showToast(err.message, "error"); }
+    }
+
+    async function renderDriverNav(order) {
+      if (!order) {
+        $("#driverOrderHeading").textContent = "No active delivery assigned";
+        $("#driverAddresses").textContent = "Your dispatch queue is empty.";
+        $("#driverActionBox").innerHTML = "";
+        return;
+      }
+
+      $("#driverOrderHeading").textContent = `Assigned Delivery #${order.id.slice(0, 8)}`;
+      $("#driverAddresses").innerHTML = `<strong>Pickup:</strong> ${order.pickup_address} &nbsp;➔&nbsp; <strong>Dropoff:</strong> ${order.dropoff_address}`;
+
+      const actionBox = $("#driverActionBox");
+      if (order.status === "assigned") {
+        actionBox.innerHTML = `<button class="primary-btn btn-sm" onclick="startTransit('${order.id}')">🚀 Start Transit</button>`;
+      } else if (order.status === "in_transit") {
+        actionBox.innerHTML = `<button class="primary-btn btn-sm" style="background:linear-gradient(135deg, #29B6F6, #0288D1); color:white;" onclick="completeDelivery('${order.id}')">✅ Complete Delivery</button>`;
+      } else {
+        actionBox.innerHTML = `<span class="status-badge delivered">Delivered</span>`;
+      }
+
+      if (state.driverMap) {
+        const startLoc = order.pickup_location || { latitude: 12.9756, longitude: 77.6066 };
+        const endLoc = order.dropoff_location || { latitude: 12.9698, longitude: 77.7500 };
+
+        try {
+          const route = await GreenlineAPI.optimizeRoute({ start_location: startLoc, end_location: endLoc, route_preference: "high" });
+          $("#driverDistVal").textContent = `${route.distance_km} km`;
+          $("#driverEtaVal").textContent = `${route.estimated_duration_minutes} mins`;
+
+          if (state.driverMarkers) {
+            state.driverMarkers.forEach((m) => state.driverMap.removeLayer(m));
+          }
+          state.driverMarkers = [];
+          if (state.driverPolyline) {
+            if (Array.isArray(state.driverPolyline)) {
+              state.driverPolyline.forEach((p) => state.driverMap.removeLayer(p));
+            } else {
+              state.driverMap.removeLayer(state.driverPolyline);
+            }
+          }
+
+          const m1 = L.marker([startLoc.latitude, startLoc.longitude], { icon: createGMapPin("pickup") })
+            .addTo(state.driverMap)
+            .bindPopup(`
+              <div class="gmap-popup-card">
+                <h4>📦 Pickup Location</h4>
+                <p>${order.pickup_address}</p>
+                <div class="gmap-popup-badge pickup">🔵 Start Point</div>
+              </div>
+            `).openPopup();
+
+          const m2 = L.marker([endLoc.latitude, endLoc.longitude], { icon: createGMapPin("dropoff") })
+            .addTo(state.driverMap)
+            .bindPopup(`
+              <div class="gmap-popup-card">
+                <h4>🏁 Dropoff Destination</h4>
+                <p>${order.dropoff_address}</p>
+                <div class="gmap-popup-badge dropoff">🔴 Delivery Point</div>
+              </div>
+            `);
+
+          state.driverMarkers.push(m1, m2);
+
+          const latlngs = route.coordinates.map((c) => [c.latitude, c.longitude]);
+          
+          // Google Maps Navigation Polyline: Outer casing + inner vibrant blue line
+          const casing = L.polyline(latlngs, { color: "#1557B0", weight: 8, opacity: 0.85, lineCap: "round", lineJoin: "round" }).addTo(state.driverMap);
+          const navLine = L.polyline(latlngs, { color: "#1A73E8", weight: 5, opacity: 1.0, lineCap: "round", lineJoin: "round" }).addTo(state.driverMap);
+          state.driverPolyline = [casing, navLine];
+
+          state.driverMap.fitBounds(navLine.getBounds(), { padding: [50, 50] });
+        } catch (e) {
+          console.error("Driver route error:", e);
+        }
+      }
+    }
+
+    function initMaps() {
+      const adminEl = document.getElementById("adminMap");
+      if (adminEl && !state.adminMap) {
+        state.adminMap = L.map(adminEl, { scrollWheelZoom: true, zoomControl: true }).setView([12.9568, 77.6326], 13);
+        const mapShell = adminEl.closest(".map-shell");
+        attachGMapControls(state.adminMap, mapShell, [12.9568, 77.6326], 13);
+      }
+
+      const driverEl = document.getElementById("driverMap");
+      if (driverEl && !state.driverMap) {
+        state.driverMap = L.map(driverEl, { scrollWheelZoom: true, zoomControl: true }).setView([12.9568, 77.6326], 13);
+        const mapShell = driverEl.closest(".map-shell");
+        attachGMapControls(state.driverMap, mapShell, [12.9568, 77.6326], 13);
+      }
+
+      setTimeout(() => {
+        if (state.adminMap) {
+          state.adminMap.invalidateSize();
+          renderAdminDashboardMap();
+        }
+        if (state.driverMap) state.driverMap.invalidateSize();
+        if (state.customerMap) state.customerMap.invalidateSize();
+      }, 250);
+    }
+
+    // Initialize Event Listeners
+    document.addEventListener("DOMContentLoaded", () => {
+      // Toggle Password Visibility (👁)
+      $$(".toggle-pass-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.dataset.target;
+          const input = document.getElementById(targetId);
+          if (!input) return;
+          if (input.type === "password") {
+            input.type = "text";
+            btn.textContent = "🙈";
+          } else {
+            input.type = "password";
+            btn.textContent = "👁";
+          }
+        });
+      });
+
+      // Tab switcher
+      $("#tabSignIn")?.addEventListener("click", () => switchAuthTab("signin"));
+      $("#tabRegister")?.addEventListener("click", () => switchAuthTab("register"));
+
+      // Social Auth Buttons
+      $("#btnGoogleOAuth")?.addEventListener("click", () => openSocialModal("google"));
+      $("#btnGithubOAuth")?.addEventListener("click", () => openSocialModal("github"));
+
+      // Demo Chips
+      $("#demoAdminBtn")?.addEventListener("click", () => fillAndLogin("admin@greenline.app", "greenline"));
+      $("#demoCustBtn")?.addEventListener("click", () => fillAndLogin("customer@greenline.app", "greenline"));
+      $("#demoDriverBtn")?.addEventListener("click", () => fillAndLogin("driver-042@greenline.app", "greenline"));
+
+      // Sign In Form Submit
+      $("#signInForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = $("#loginEmail").value.trim();
+        const password = $("#loginPassword").value;
+        const btn = $("#loginBtn");
+
+        if (!isValidRealEmail(email)) {
+          showToast("Please enter a valid, real email address.", "error");
+          return;
+        }
+
+        try {
+          btn.disabled = true;
+          btn.textContent = "Logging in...";
+          const res = await GreenlineAPI.login(email, password);
+          state.currentUser = res.user;
+          state.role = res.user.role.toLowerCase();
+          showToast(`Welcome, ${res.user.full_name}!`, "success");
+          enterDashboard();
+        } catch (err) {
+          showToast(err.message || "Invalid email or password", "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Log In";
+        }
+      });
+
+      // Sign Up Form Submit
+      $("#signUpForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fullName = $("#regName").value.trim();
+        const email = $("#regEmail").value.trim();
+        const password = $("#regPassword").value;
+        const role = $("#regRole").value;
+        const btn = $("#regBtn");
+
+        if (!isValidRealEmail(email)) {
+          showToast("Please enter a valid, real email address.", "error");
+          return;
+        }
+
+        if (!isStrongPassword(password)) {
+          showToast("Password must contain letters, at least 1 number, and 1 special character (e.g. Pass@123).", "error");
+          return;
+        }
+
+        try {
+          btn.disabled = true;
+          btn.textContent = "Creating account...";
+          const res = await GreenlineAPI.register({ email, password, full_name: fullName, role });
+          state.currentUser = res.user;
+          state.role = res.user.role.toLowerCase();
+          showToast(`Account created! Welcome, ${res.user.full_name}`, "success");
+          enterDashboard();
+        } catch (err) {
+          showToast(err.message || "Sign up failed", "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Create Account";
+        }
+      });
+
+      // Social Auth Form Submit
+      $("#socialAuthForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const provider = $("#socialProviderHidden").value;
+        const fullName = $("#socialFullName").value.trim();
+        const email = $("#socialEmail").value.trim();
+        const role = $("#socialRole").value;
+        const btn = $("#socialSubmitBtn");
+
+        if (!isValidRealEmail(email)) {
+          showToast("Please enter a valid, real email address.", "error");
+          return;
+        }
+
+        try {
+          btn.disabled = true;
+          btn.textContent = "Authorizing...";
+          const res = await GreenlineAPI.socialLogin(provider, email, fullName, role);
+          state.currentUser = res.user;
+          state.role = res.user.role.toLowerCase();
+          $("#socialAuthModal")?.classList.remove("active");
+          showToast(`Authenticated as ${res.user.full_name}!`, "success");
+          enterDashboard();
+        } catch (err) {
+          showToast(err.message || "Social login failed", "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Authorize & Log In";
+        }
+      });
+
+      // Log out
+      $$(".js-logout").forEach((b) => b.addEventListener("click", logout));
+
+      // Navigation in Admin Cockpit
+      $$(".nav-item[data-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          $$(".nav-item").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const v = btn.dataset.view;
+          if (v === "orders") $("#adminOrdersCard")?.scrollIntoView({ behavior: "smooth" });
+          if (v === "customers") $("#adminCustomersCard")?.scrollIntoView({ behavior: "smooth" });
+          if (v === "drivers") $("#adminDriversCard")?.scrollIntoView({ behavior: "smooth" });
+          if (v === "vehicles") $("#adminVehiclesCard")?.scrollIntoView({ behavior: "smooth" });
+          if (v === "map") $("#adminMapCard")?.scrollIntoView({ behavior: "smooth" });
+        });
+      });
+
+      // Modals open / close
+      $("#openCreateOrderBtn")?.addEventListener("click", () => $("#createOrderModal")?.classList.add("active"));
+      $("#custBookBtn")?.addEventListener("click", () => $("#createOrderModal")?.classList.add("active"));
+      $("#openAddVehicleBtn")?.addEventListener("click", () => $("#addVehicleModal")?.classList.add("active"));
+
+      $$(".js-close-modal").forEach((b) => {
+        b.addEventListener("click", () => $$(".modal").forEach((m) => m.classList.remove("active")));
+      });
+
+      // Assign Form Submit
+      $("#assignForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const orderId = $("#assignOrderId").value;
+        const driverId = $("#assignDriver").value;
+        const vehicleId = $("#assignVehicle").value;
+        try {
+          await GreenlineAPI.updateOrder(orderId, { driver_id: driverId, vehicle_id: vehicleId, status: "assigned" });
+          showToast("Driver & vehicle assigned successfully!", "success");
+          $("#assignModal")?.classList.remove("active");
+          loadData();
+        } catch (err) { showToast(err.message, "error"); }
+      });
+
+      // Create Order Submit
+      $("#createOrderForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await GreenlineAPI.createOrder({
+            pickup_address: $("#ordPickup").value,
+            dropoff_address: $("#ordDropoff").value,
+            pickup_location: { latitude: 12.9756, longitude: 77.6066 },
+            dropoff_location: { latitude: 12.9698, longitude: 77.7500 },
+            cargo_weight_kg: Number($("#ordCargo").value),
+            notes: "Green delivery",
+            status: "pending"
+          });
+          showToast("Order booked successfully! Pending driver assignment.", "success");
+          $("#createOrderModal")?.classList.remove("active");
+          loadData();
+        } catch (err) { showToast(err.message, "error"); }
+      });
+
+      // Add Vehicle Submit
+      $("#addVehicleForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await GreenlineAPI.createVehicle({
+            registration_number: $("#vehReg").value,
+            make: $("#vehMake").value,
+            model: "Cargo",
+            year: 2024,
+            fuel_type: $("#vehFuel").value,
+            capacity_kg: Number($("#vehCap").value),
+            emission_factor_kg_per_km: $("#vehFuel").value === "electric" ? 0.02 : 0.09,
+            average_fuel_efficiency: 18.0
+          });
+          showToast("Vehicle added to fleet!", "success");
+          $("#addVehicleModal")?.classList.remove("active");
+          loadData();
+        } catch (err) { showToast(err.message, "error"); }
+      });
+
+      // Reset Demo DB
+      $("#resetDbBtn")?.addEventListener("click", async () => {
+        if (!confirm("Reset database to clean demo state?")) return;
+        try {
+          await GreenlineAPI.resetDemoDB();
+          showToast("Database reset to demo state!", "success");
+          loadData();
+        } catch (e) { showToast(e.message, "error"); }
+      });
+
+      // Weather City Quick Selector
+      $$(".city-pill[data-lat]").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          $$(".city-pill").forEach((p) => p.classList.remove("active"));
+          pill.classList.add("active");
+          const lat = parseFloat(pill.dataset.lat);
+          const lon = parseFloat(pill.dataset.lon);
+          const name = pill.dataset.name || "Selected City";
+          state.weatherLocation = { lat, lon, name };
+          if ($("#weatherCustomLat")) $("#weatherCustomLat").value = lat;
+          if ($("#weatherCustomLon")) $("#weatherCustomLon").value = lon;
+          fetchLiveWeather(lat, lon);
+        });
+      });
+
+      // Refresh Live Weather button
+      $("#btnRefreshWeather")?.addEventListener("click", () => {
+        fetchLiveWeather(state.weatherLocation.lat, state.weatherLocation.lon, true);
+      });
+
+      // Custom Coordinates Weather Submit
+      $("#btnFetchCustomWeather")?.addEventListener("click", () => {
+        const lat = parseFloat($("#weatherCustomLat").value);
+        const lon = parseFloat($("#weatherCustomLon").value);
+        if (isNaN(lat) || isNaN(lon)) {
+          showToast("Please enter valid latitude and longitude numbers.", "error");
+          return;
+        }
+        $$(".city-pill").forEach((p) => p.classList.remove("active"));
+        state.weatherLocation = { lat, lon, name: `Custom (${lat.toFixed(2)}, ${lon.toFixed(2)})` };
+        fetchLiveWeather(lat, lon, true);
+      });
+
+      // GPS Geolocation button
+      $("#btnGpsWeather")?.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          showToast("Geolocation is not supported by your browser.", "error");
+          return;
+        }
+        showToast("Acquiring GPS coordinates...", "info");
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = parseFloat(pos.coords.latitude.toFixed(4));
+            const lon = parseFloat(pos.coords.longitude.toFixed(4));
+            $$(".city-pill").forEach((p) => p.classList.remove("active"));
+            $("#btnGpsWeather")?.classList.add("active");
+            if ($("#weatherCustomLat")) $("#weatherCustomLat").value = lat;
+            if ($("#weatherCustomLon")) $("#weatherCustomLon").value = lon;
+            state.weatherLocation = { lat, lon, name: "Live GPS Location" };
+            fetchLiveWeather(lat, lon, true);
+          },
+          (err) => {
+            showToast("Could not retrieve GPS location: " + err.message, "error");
+          }
+        );
+      });
+    });
+  </script>
+</body>
+</html>
