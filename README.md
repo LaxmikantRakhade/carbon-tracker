@@ -2,6 +2,9 @@
 
 > **Full-Stack Enterprise Web Application** merging real-time carbon tracking, spatial route optimization (A* algorithm), machine learning traffic prediction (XGBoost), fleet management, and interactive multi-role dashboards (Admin, Customer, Dispatch Driver).
 
+🔗 **Live demo (team deployment):** https://greenline-nagpur-portal-1.onrender.com
+*The deployed version is our final year team project, [Greenline Nagpur Portal](https://github.com/SonalShukla-projects/Greenline-Nagpur-Portal). Hosted on Render's free tier, so the first load can take up to a minute.*
+
 ---
 
 ## 🚀 Quick Start (Single Command)
